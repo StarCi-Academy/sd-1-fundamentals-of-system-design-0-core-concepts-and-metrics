@@ -1,0 +1,37 @@
+# Kiến trúc: Nginx là cổng vào duy nhất, round-robin xuống các status-service (C#/ASP.NET Core).
+# (EN: Architecture: Nginx is the single entry point, round-robin to status-service (C#/ASP.NET Core) workers.)
+#
+# Thư mục làm việc: 0-core-concepts-and-metrics/2-csharp/.docker
+# Lệnh khởi chạy (scale 5 node): docker compose up -d --build --scale status-service=5
+# Lệnh dọn dẹp: docker compose down -v
+
+name: 0-core-concepts-and-metrics-csharp
+
+services:
+  # Nginx Load Balancer — round-robin request xuống các node.
+  # (EN: Nginx Load Balancer — round-robins requests to nodes.)
+  nginx:
+    image: nginx:alpine
+    container_name: 0-core-concepts-and-metrics-csharp-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    networks:
+      - 0-core-concepts-and-metrics-csharp-network
+  # Status Service (C#) — build từ source, image gắn hậu tố -csharp.
+  # (EN: Status Service (C#) — built from source, image tagged with the -csharp suffix.)
+  status-service:
+    # build: local — built from source at compose-up time (no Docker Hub push needed).
+    # (EN: local build — built at compose-up time, no remote image required.)
+    build:
+      context: ../status-service
+    expose:
+      - "3000"
+    restart: unless-stopped
+    networks:
+      - 0-core-concepts-and-metrics-csharp-network
+networks:
+  0-core-concepts-and-metrics-csharp-network:
+    name: 0-core-concepts-and-metrics-csharp-network

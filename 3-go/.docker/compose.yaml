@@ -1,0 +1,37 @@
+# Kiến trúc: Nginx là cổng vào duy nhất, round-robin xuống các status-service (Go).
+# (EN: Architecture: Nginx is the single entry point, round-robin to status-service (Go) workers.)
+#
+# Thư mục làm việc: 0-core-concepts-and-metrics/3-go/.docker
+# Lệnh khởi chạy (scale 5 node): docker compose up -d --build --scale status-service=5
+# Lệnh dọn dẹp: docker compose down -v
+
+name: 0-core-concepts-and-metrics-go
+
+services:
+  # Nginx Load Balancer — round-robin request xuống các node.
+  # (EN: Nginx Load Balancer — round-robins requests to nodes.)
+  nginx:
+    image: nginx:alpine
+    container_name: 0-core-concepts-and-metrics-go-nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+    networks:
+      - 0-core-concepts-and-metrics-go-network
+  # Status Service (Go) — build từ source, image gắn hậu tố -go.
+  # (EN: Status Service (Go) — built from source, image tagged with the -go suffix.)
+  status-service:
+    # build: local — built from source at compose-up time (no Docker Hub push needed).
+    # (EN: local build — built at compose-up time, no remote image required.)
+    build:
+      context: ../status-service
+    expose:
+      - "3000"
+    restart: unless-stopped
+    networks:
+      - 0-core-concepts-and-metrics-go-network
+networks:
+  0-core-concepts-and-metrics-go-network:
+    name: 0-core-concepts-and-metrics-go-network
